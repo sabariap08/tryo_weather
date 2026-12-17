@@ -1,0 +1,112 @@
+@if (open()) {
+  <div
+    id="googleTermsModal"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="googleTermsTitle"
+    class="modal-backdrop"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="modal-card modal-card--medium">
+      <div class="modal-header">
+        <div class="google-head-left">
+          <div class="google-icon-circle">
+            <span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span>
+          </div>
+          <div>
+            <h2 id="googleTermsTitle" class="modal-title">Connect with Google</h2>
+            <p class="modal-subtitle">Review terms and cloud sync preferences before signing in</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="closeGoogleModalBtn"
+          aria-label="Close Google terms alert"
+          class="modal-close-btn"
+          [disabled]="signingIn()"
+          (click)="closed.emit()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Cloud Storage Notice -->
+      <div class="cloud-notice-box">
+        <span class="material-symbols-outlined cloud-notice-icon" aria-hidden="true">cloud_done</span>
+        <div class="cloud-notice-copy">
+          <span class="cloud-notice-title">Google Drive &amp; Cloud Backup</span>
+          <p class="cloud-notice-text">
+            Automatically creates one single <strong>antigravity-data.json</strong> file inside your <strong>Antigravity Weather</strong> Google Drive folder and updates that same file on every change.
+          </p>
+        </div>
+      </div>
+
+      <!-- Terms & Conditions Checklist -->
+      <div class="terms-list">
+        <span class="form-label">Terms &amp; Conditions Checklist</span>
+
+        <label class="term-check-card">
+          <input
+            type="checkbox"
+            class="google-term-checkbox"
+            [checked]="termAgreePolicy()"
+            (change)="termAgreePolicy.set($any($event.target).checked)"
+          />
+          <span>I agree to the Terms &amp; Conditions and Privacy Policy for Google authentication.</span>
+        </label>
+
+        <label class="term-check-card">
+          <input
+            type="checkbox"
+            class="google-term-checkbox"
+            [checked]="termAgreeCloud()"
+            (change)="termAgreeCloud.set($any($event.target).checked)"
+          />
+          <span>I understand that my calendar and diary files are created inside my Google Drive &amp; Cloud Firestore.</span>
+        </label>
+
+        <label class="term-check-card">
+          <input
+            type="checkbox"
+            class="google-term-checkbox"
+            [checked]="termAgreeSync()"
+            (change)="termAgreeSync.set($any($event.target).checked)"
+          />
+          <span>I allow Antigravity Weather to use my Google account profile and sync my schedule.</span>
+        </label>
+      </div>
+
+      @if (authError()) {
+        <p class="form-error" role="alert">{{ authError() }}</p>
+      }
+
+      <!-- Actions -->
+      <div class="modal-footer modal-footer--end">
+        <button
+          type="button"
+          id="cancelGoogleBtn"
+          class="btn-secondary"
+          [disabled]="signingIn()"
+          (click)="closed.emit()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          id="continueGoogleBtn"
+          class="btn-google-continue"
+          [disabled]="!canContinue()"
+          (click)="onSubmit()"
+        >
+          <svg class="google-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+          </svg>
+          <span>{{ signingIn() ? 'Signing in...' : 'Continue with Google' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

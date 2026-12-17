@@ -1,0 +1,840 @@
+<div class="calendar-shell">
+  <!-- Top Header & Controls -->
+  <header class="calendar-header">
+    <div class="header-row">
+      <!-- Left: Back to Weather + Title -->
+      <div class="header-left">
+        <button
+          type="button"
+          class="back-pill"
+          (click)="backToWeather()"
+        >
+          <span class="material-symbols-outlined pill-icon" aria-hidden="true">arrow_back</span>
+          <span>Back to Weather</span>
+        </button>
+        <h1 class="calendar-title">Calendar</h1>
+      </div>
+
+      <!-- Right: Year & Month Filter + Connect with Google -->
+      <div class="header-right">
+        <div class="controls-row">
+          <div class="nav-pill-group">
+            <button
+              type="button"
+              id="prevNavBtn"
+              aria-label="Previous"
+              class="nav-step-btn nav-step-btn--prev"
+              (click)="navigatePrev()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+            </button>
+
+            <div role="radiogroup" aria-label="Calendar view mode" class="view-mode-switch">
+              <button
+                type="button"
+                id="allMonthsTabBtn"
+                role="radio"
+                [attr.aria-checked]="viewMode() === 'all'"
+                class="view-mode-pill"
+                [class.is-active]="viewMode() === 'all'"
+                [class.is-blurred]="viewMode() !== 'all'"
+                (click)="setViewMode('all')"
+              >
+                All Months
+              </button>
+
+              <button
+                type="button"
+                id="currentMonthRadioLabel"
+                role="radio"
+                [attr.aria-checked]="viewMode() === 'month'"
+                class="view-mode-pill"
+                [class.is-active]="viewMode() === 'month'"
+                [class.is-blurred]="viewMode() !== 'month'"
+                (click)="setViewMode('month')"
+              >
+                {{ activeMonthName() }}
+              </button>
+            </div>
+
+            <label for="countrySelect" class="sr-only">Country</label>
+            <select
+              id="countrySelect"
+              class="year-select"
+              aria-label="Holiday country"
+              [value]="activeCountry()"
+              (change)="onCountryChange($any($event.target).value)"
+            >
+              @for (c of countryOptions(); track c.code) {
+                <option [value]="c.code" [selected]="c.code === activeCountry()">{{ c.code }} · {{ c.name }}</option>
+              }
+            </select>
+
+            <label for="yearSelect" class="sr-only">Year</label>
+            <select
+              id="yearSelect"
+              class="year-select tabular-nums"
+              [value]="activeYear()"
+              (change)="onYearChange($any($event.target).value)"
+            >
+              @for (yr of availableYears; track yr) {
+                <option [value]="yr" [selected]="yr === activeYear()">{{ yr }}</option>
+              }
+            </select>
+
+            <button
+              type="button"
+              id="nextNavBtn"
+              aria-label="Next"
+              class="nav-step-btn nav-step-btn--next"
+              (click)="navigateNext()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="googleConnectBtn"
+            class="google-connect-btn"
+            [class.is-connected]="googleConnected()"
+            [attr.aria-pressed]="googleConnected()"
+            (click)="onGoogleButtonClick()"
+          >
+            <span class="material-symbols-outlined connect-icon" aria-hidden="true">
+              {{ googleConnected() ? 'cloud_done' : 'sync' }}
+            </span>
+            <span id="googleConnectLabel">
+              @if (googleConnected() && googleDisplayName()) {
+                Google: {{ googleDisplayName() }}
+              } @else if (googleConnected()) {
+                Google Connected
+              } @else {
+                Connect with Google
+              }
+            </span>
+          </button>
+        </div>
+
+        <p class="header-hint">Click any date to view details or add a new entry</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Calendar Content -->
+  <main class="calendar-main">
+    <!-- Date Highlight Legend -->
+    <section aria-label="Date highlight legend" class="legend-bar">
+      <div class="legend-items">
+        <span class="legend-label">Date Highlights</span>
+        <span class="legend-chip">
+          <span class="legend-swatch" style="background-color: #FFE4E6;" aria-hidden="true"></span>
+          Holidays
+        </span>
+        <span class="legend-chip">
+          <span class="legend-swatch" style="background-color: #FEF3C7;" aria-hidden="true"></span>
+          Scheduled Events
+        </span>
+        <span class="legend-chip">
+          <span class="legend-swatch" style="background-color: #DBEAFE;" aria-hidden="true"></span>
+          To-do / Notes
+        </span>
+      </div>
+      <span class="legend-tip">
+        @if (holidaysStatus()) {
+          {{ holidaysStatus() }} · Calendarific
+        } @else {
+          Click a month name to expand, or pick any custom highlight color when adding an entry
+        }
+        @if (cloudSyncNotice()) {
+          · {{ cloudSyncNotice() }}
+        }
+        @if (driveFolderUrl(); as url) {
+          ·
+          <a [href]="url" target="_blank" rel="noopener noreferrer" class="drive-folder-link">
+            Open in Google Drive ↗
+          </a>
+        } @else if (driveStatus() === 'needs-reauth') {
+          ·
+          <button type="button" class="drive-reconnect-link" (click)="reconnectDrive()">
+            Reconnect Drive
+          </button>
+        }
+      </span>
+    </section>
+
+    <!-- All Months Grid View -->
+    @if (viewMode() === 'all') {
+      <section
+        id="allMonthsSection"
+        class="all-months-grid"
+        [class.animate-slide-next]="slideDirection() === 'next'"
+        [class.animate-slide-prev]="slideDirection() === 'prev'"
+      >
+        @for (month of allMonthsGrid(); track month.monthIndex) {
+          <article class="month-card">
+            <button
+              type="button"
+              class="month-card-header"
+              (click)="focusMonth(month.monthIndex)"
+            >
+              <h2 class="month-card-title">{{ month.title }}</h2>
+              <span class="material-symbols-outlined month-chevron" aria-hidden="true">chevron_right</span>
+            </button>
+
+            <div class="mini-weekdays" aria-hidden="true">
+              <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+
+            <div class="mini-days-grid">
+              @for (cell of month.cells; track cell.key) {
+                @if (cell.dateStr === null) {
+                  <div class="mini-day-empty"></div>
+                } @else {
+                  <button
+                    type="button"
+                    class="mini-day-btn"
+                    [class.is-selected]="cell.isSelected"
+                    [class.is-today]="cell.isToday && !cell.isSelected"
+                    [style.background-color]="cell.highlightHex"
+                    [style.color]="cell.textColor"
+                    [attr.aria-label]="cell.dateStr"
+                    (click)="selectDate(cell.dateStr, true)"
+                  >
+                    <span class="mini-day-num tabular-nums">{{ cell.dayNum }}</span>
+                    @if (cell.dots.length > 0) {
+                      <span class="mini-dots" aria-hidden="true">
+                        @for (dotClass of cell.dots; track $index) {
+                          <span class="entry-dot" [class]="dotClass"></span>
+                        }
+                      </span>
+                    }
+                  </button>
+                }
+              }
+            </div>
+          </article>
+        }
+      </section>
+    } @else {
+      <!-- Single Month Google Calendar-Style Layout -->
+      <section
+        id="singleMonthSection"
+        class="single-month-card"
+        [class.animate-slide-next]="slideDirection() === 'next'"
+        [class.animate-slide-prev]="slideDirection() === 'prev'"
+      >
+        <div class="single-weekdays">
+          <div>Sun</div>
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div>Sat</div>
+        </div>
+
+        <div id="calendarGrid" class="single-days-grid">
+          @for (cell of singleMonthCells(); track cell.key) {
+            @if (cell.dateStr === null) {
+              <div class="single-day-empty"></div>
+            } @else {
+              <button
+                type="button"
+                class="single-day-cell"
+                [class.is-selected]="cell.isSelected"
+                [class.has-highlight]="!!cell.highlightHex && !cell.isSelected"
+                [style.background-color]="cell.highlightHex"
+                [style.color]="cell.textColor"
+                [attr.aria-label]="cell.dateStr"
+                (click)="selectDate(cell.dateStr, true)"
+              >
+                <div class="single-cell-top">
+                  <span
+                    class="single-day-num tabular-nums"
+                    [class.is-selected-badge]="cell.isSelected"
+                    [class.is-today-badge]="cell.isToday && !cell.isSelected"
+                  >
+                    {{ cell.dayNum }}
+                  </span>
+                  @if (cell.isToday) {
+                    <span class="today-tag">Today</span>
+                  }
+                </div>
+
+                <!-- Mobile Dots -->
+                <div class="mobile-dots" aria-hidden="true">
+                  @for (holiday of cell.holidays.slice(0, 2); track holiday.id) {
+                    <span class="mobile-dot dot-holiday"></span>
+                  }
+                  @for (item of cell.items; track item.entry.id) {
+                    <span class="mobile-dot" [class]="item.dotClass"></span>
+                  }
+                </div>
+
+                <!-- Desktop Entry & Holiday Pills -->
+                <div class="desktop-pills">
+                  @for (holiday of cell.holidays.slice(0, 1); track holiday.id) {
+                    <div class="cell-pill badge-holiday">
+                      Holiday: {{ holiday.name }}
+                    </div>
+                  }
+                  @for (item of cell.items.slice(0, cell.holidays.length > 0 ? 1 : 2); track item.entry.id) {
+                    <div class="cell-pill" [class]="item.badgeClass">
+                      {{ item.label }}: {{ item.entry.title }}
+                    </div>
+                  }
+                  @if (cell.extraCount > 0) {
+                    <div class="cell-extra">+{{ cell.extraCount }} more</div>
+                  }
+                </div>
+              </button>
+            }
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Selected Date Details Panel -->
+    @if (selectedDateStr()) {
+      <section id="dateDetailsPanel" class="details-panel">
+        <div class="details-panel-head">
+          <div>
+            <h2 id="detailsDateHeading" class="details-heading">{{ selectedDateFormatted() }}</h2>
+            <p class="details-sub">Scheduled items and daily notes for this date</p>
+          </div>
+
+          <button type="button" id="panelAddBtn" class="panel-add-btn" (click)="openAddModal()">
+            <span class="material-symbols-outlined btn-icon" aria-hidden="true">add</span>
+            <span>Add Entry</span>
+          </button>
+        </div>
+
+        <div id="detailsItemsList" class="details-cards-grid">
+          @for (holiday of selectedDateHolidays(); track holiday.id) {
+            <article class="entry-card entry-card--holiday">
+              <div class="entry-card-top">
+                <span class="entry-type-pill badge-holiday">{{ holiday.primaryType }}</span>
+                <span class="entry-time">Calendarific · {{ holiday.countryCode }}</span>
+              </div>
+              <h3 class="entry-title">{{ holiday.name }}</h3>
+              <p class="entry-details">{{ holiday.description }}</p>
+            </article>
+          }
+
+          @if (selectedDateEntries().length === 0 && selectedDateHolidays().length === 0) {
+            <div class="empty-entries-box empty-entries-box--wide">
+              No entries yet for {{ selectedDateFormatted() }}. Click a date or "Add Entry" to create a To-do, Note, Daily Diary, or Event.
+            </div>
+          } @else {
+            @for (item of selectedDateEntries(); track item.entry.id) {
+              <article class="entry-card">
+                <div class="entry-card-top">
+                  <span class="entry-type-pill" [class]="item.meta.badgeClass">{{ item.meta.label }}</span>
+                  <div class="entry-card-actions">
+                    <span class="entry-time tabular-nums">{{ item.entry.time }}</span>
+                    <button
+                      type="button"
+                      class="edit-pill-btn"
+                      (click)="openEditModal(item.entry)"
+                    >
+                      <span class="material-symbols-outlined edit-icon" aria-hidden="true">edit</span>
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                </div>
+                <h3 class="entry-title">{{ item.entry.title }}</h3>
+                <p class="entry-details">{{ item.entry.details || 'No extra details provided.' }}</p>
+              </article>
+            }
+          }
+        </div>
+      </section>
+    }
+  </main>
+</div>
+
+<!-- 1. Date Details Popup Modal (Opens immediately on date click) -->
+@if (datePopupOpen()) {
+  <div
+    id="datePopupModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="datePopupTitle"
+    class="modal-backdrop"
+    (click)="onBackdropClick($event, closeDatePopup.bind(this))"
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Opened on Date Click</span>
+          <h2 id="datePopupTitle" class="modal-title">{{ selectedDateFormatted() }}</h2>
+          <p class="modal-subtitle">Existing schedule details and daily notes for this date</p>
+        </div>
+        <button
+          type="button"
+          id="closeDatePopupBtn"
+          aria-label="Close date popup"
+          class="modal-close-btn"
+          (click)="closeDatePopup()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="popup-section-meta">
+        <span class="popup-count">
+          Existing Entries ({{ selectedDateEntries().length + selectedDateHolidays().length }})
+        </span>
+        @if (selectedDateStr() === todayDateStr()) {
+          <span class="popup-today-label">Today</span>
+        }
+      </div>
+
+      <div id="popupItemsList" class="popup-entries-grid">
+        @for (holiday of selectedDateHolidays(); track holiday.id) {
+          <article class="entry-card entry-card--holiday">
+            <div class="entry-card-top">
+              <span class="entry-type-pill badge-holiday">{{ holiday.primaryType }}</span>
+              <span class="entry-time">Calendarific · {{ holiday.countryCode }}</span>
+            </div>
+            <h3 class="entry-title">{{ holiday.name }}</h3>
+            <p class="entry-details">{{ holiday.description }}</p>
+          </article>
+        }
+
+        @if (selectedDateEntries().length === 0 && selectedDateHolidays().length === 0) {
+          <div class="empty-entries-box empty-entries-box--wide">
+            No entries yet for {{ selectedDateFormatted() }}. Click "New Entry" below to create one.
+          </div>
+        } @else {
+          @for (item of selectedDateEntries(); track item.entry.id) {
+            <article
+              class="entry-card entry-card--interactive"
+              (click)="openEditModal(item.entry)"
+            >
+              <div class="entry-card-top">
+                <span class="entry-type-pill" [class]="item.meta.badgeClass">{{ item.meta.label }}</span>
+                <div class="entry-card-actions">
+                  <span class="entry-time tabular-nums">{{ item.entry.time }}</span>
+                  <button
+                    type="button"
+                    class="edit-pill-btn"
+                    (click)="$event.stopPropagation(); openEditModal(item.entry)"
+                  >
+                    <span class="material-symbols-outlined edit-icon" aria-hidden="true">edit</span>
+                    <span>Edit</span>
+                  </button>
+                </div>
+              </div>
+              <h3 class="entry-title">{{ item.entry.title }}</h3>
+              <p class="entry-details">{{ item.entry.details || 'No extra details provided.' }}</p>
+            </article>
+          }
+        }
+      </div>
+
+      <div class="modal-footer modal-footer--end">
+        <button
+          type="button"
+          id="dismissDatePopupBtn"
+          class="btn-secondary"
+          (click)="closeDatePopup()"
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          id="popupNewEntryBtn"
+          class="btn-primary"
+          (click)="openAddModal()"
+        >
+          <span class="material-symbols-outlined btn-icon" aria-hidden="true">add</span>
+          <span>New Entry</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 2. Add / Edit Calendar Entry Modal -->
+@if (entryModalOpen()) {
+  <div
+    id="addModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="addModalTitle"
+    class="modal-backdrop"
+    (click)="onBackdropClick($event, closeEntryModal.bind(this))"
+  >
+    <div class="modal-card modal-card--medium">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">
+            {{ entryModalMode() === 'edit' ? 'Triggered on Existing Entry Click' : 'Triggered on "New Entry"' }}
+          </span>
+          <h2 id="addModalTitle" class="modal-title">
+            {{ entryModalMode() === 'edit' ? 'Edit Calendar Entry' : 'Add Calendar Entry' }}
+          </h2>
+          <p class="modal-subtitle">
+            {{
+              entryModalMode() === 'edit'
+                ? 'Update the entry type, date, time, details, or date highlight color.'
+                : 'Select an entry type, confirm or update the date and time, and save to view confirmation.'
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          id="closeAddModalBtn"
+          aria-label="Close entry modal"
+          class="modal-close-btn"
+          (click)="closeEntryModal()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="entry-form" (submit)="$event.preventDefault(); saveEntry()">
+        <!-- 1. Select Type (Curvy Pill Format Without Native Radio Circles) -->
+        <fieldset class="form-fieldset">
+          <legend class="form-label">1. Select Type</legend>
+          <div role="radiogroup" aria-label="Entry type" class="type-pills-grid">
+            @for (opt of selectableEntryTypes; track opt.value) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="formType() === opt.value"
+                class="type-pill-btn"
+                [class.is-active]="formType() === opt.value"
+                [class.is-blurred]="formType() !== opt.value"
+                (click)="formType.set(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <!-- 2 & 3. Custom Material-Themed Date & Time Pickers -->
+        <div class="form-row-two">
+          <div class="form-field picker-field">
+            <label for="entryDate" class="form-label">2. Selected Date (Update)</label>
+            <button
+              type="button"
+              id="entryDate"
+              class="material-picker-trigger"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="datePickerOpen()"
+              (click)="toggleDatePicker()"
+            >
+              <span class="picker-trigger-left">
+                <span class="material-symbols-outlined picker-icon" aria-hidden="true">calendar_month</span>
+                <span class="tabular-nums">{{ formattedFormDate() }}</span>
+              </span>
+              <span class="material-symbols-outlined picker-chevron" aria-hidden="true">expand_more</span>
+            </button>
+
+            @if (datePickerOpen()) {
+              <div class="material-picker-popover" role="dialog" aria-label="Choose date">
+                <div class="mat-cal-head">
+                  <button type="button" class="mat-nav-btn" aria-label="Previous month" (click)="prevPickerMonth()">
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                  </button>
+                  <span class="mat-cal-title">{{ pickerMonthTitle() }}</span>
+                  <button type="button" class="mat-nav-btn" aria-label="Next month" (click)="nextPickerMonth()">
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                  </button>
+                </div>
+
+                <div class="mat-weekdays" aria-hidden="true">
+                  <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                </div>
+
+                <div class="mat-days-grid">
+                  @for (cell of pickerCalendarCells(); track cell.key) {
+                    @if (cell.dateStr === null) {
+                      <span class="mat-day-empty"></span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="mat-day-btn tabular-nums"
+                        [class.is-selected]="cell.isSelected"
+                        [class.is-today]="cell.isToday && !cell.isSelected"
+                        (click)="pickDateFromPicker(cell.dateStr)"
+                      >
+                        {{ cell.dayNum }}
+                      </button>
+                    }
+                  }
+                </div>
+
+                <div class="mat-picker-footer">
+                  <button type="button" class="mat-footer-link" (click)="setPickerToday()">Today</button>
+                  <button type="button" class="mat-footer-done" (click)="datePickerOpen.set(false)">Done</button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="form-field picker-field">
+            <label for="entryTime" class="form-label">3. Time (Update)</label>
+            <button
+              type="button"
+              id="entryTime"
+              class="material-picker-trigger"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="timePickerOpen()"
+              (click)="toggleTimePicker()"
+            >
+              <span class="picker-trigger-left">
+                <span class="material-symbols-outlined picker-icon" aria-hidden="true">schedule</span>
+                <span class="tabular-nums">{{ formattedFormTime() }}</span>
+              </span>
+              <span class="material-symbols-outlined picker-chevron" aria-hidden="true">expand_more</span>
+            </button>
+
+            @if (timePickerOpen()) {
+              <div class="material-picker-popover material-time-popover" role="dialog" aria-label="Choose time">
+                <div class="mat-time-display">
+                  <span class="mat-time-readout tabular-nums">{{ formattedFormTime() }}</span>
+                  <div class="mat-meridiem-group">
+                    <button
+                      type="button"
+                      class="mat-meridiem-btn"
+                      [class.is-active]="selectedMeridiem() === 'AM'"
+                      (click)="setTimeMeridiem('AM')"
+                    >
+                      AM
+                    </button>
+                    <button
+                      type="button"
+                      class="mat-meridiem-btn"
+                      [class.is-active]="selectedMeridiem() === 'PM'"
+                      (click)="setTimeMeridiem('PM')"
+                    >
+                      PM
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mat-time-columns">
+                  <div>
+                    <span class="mat-time-col-label">Hour</span>
+                    <div class="mat-time-grid">
+                      @for (hr of pickerHours; track hr) {
+                        <button
+                          type="button"
+                          class="mat-time-chip tabular-nums"
+                          [class.is-active]="selectedHour12() === hr"
+                          (click)="setTimeHour(hr)"
+                        >
+                          {{ hr }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <div>
+                    <span class="mat-time-col-label">Minute</span>
+                    <div class="mat-time-grid">
+                      @for (mn of pickerMinutes; track mn) {
+                        <button
+                          type="button"
+                          class="mat-time-chip tabular-nums"
+                          [class.is-active]="selectedMinute() === mn"
+                          (click)="setTimeMinute(mn)"
+                        >
+                          :{{ mn }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mat-picker-footer">
+                  <span></span>
+                  <button type="button" class="mat-footer-done" (click)="timePickerOpen.set(false)">Done</button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Title & Details -->
+        <div class="form-field">
+          <label for="entryTitle" class="form-label">Title (Shown on Calendar Cell)</label>
+          <input
+            type="text"
+            id="entryTitle"
+            name="entryTitle"
+            required
+            placeholder="e.g., Morning Harbor Walk"
+            class="form-input"
+            [value]="formTitle()"
+            (input)="formTitle.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="entryDetails" class="form-label">Details (Shown When Date Is Clicked)</label>
+          <textarea
+            id="entryDetails"
+            name="entryDetails"
+            rows="3"
+            placeholder="Add details shown when this date is clicked..."
+            class="form-input"
+            [value]="formDetails()"
+            (input)="formDetails.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <!-- Date Highlight Color Picker -->
+        <div class="form-field">
+          <span class="form-label">Date Highlight Color</span>
+          <div class="swatches-row">
+            @for (swatch of highlightSwatches; track swatch.hex) {
+              <button
+                type="button"
+                class="highlight-swatch"
+                [class.is-active]="formHighlightColor().toUpperCase() === swatch.hex.toUpperCase() && formHighlightEnabled()"
+                [style.background-color]="swatch.hex"
+                [attr.title]="swatch.label"
+                [attr.aria-label]="swatch.label"
+                (click)="selectHighlightSwatch(swatch.hex)"
+              ></button>
+            }
+
+            <label class="custom-color-pill">
+              <span
+                class="custom-color-dot"
+                [style.background-color]="formHighlightColor()"
+                aria-hidden="true"
+              ></span>
+              <input
+                type="color"
+                id="entryHighlightColor"
+                name="entryHighlightColor"
+                class="sr-only"
+                [value]="formHighlightColor()"
+                (input)="formHighlightColor.set($any($event.target).value); formHighlightEnabled.set(true)"
+              />
+              <span>Custom</span>
+            </label>
+
+            <label class="highlight-toggle">
+              <input
+                type="checkbox"
+                id="entryHighlightEnabled"
+                name="entryHighlightEnabled"
+                [checked]="formHighlightEnabled()"
+                (change)="formHighlightEnabled.set($any($event.target).checked)"
+              />
+              <span>Highlight date</span>
+            </label>
+          </div>
+        </div>
+
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+
+        <!-- Footer Actions -->
+        <div
+          class="modal-footer"
+          [class.modal-footer--between]="entryModalMode() === 'edit'"
+          [class.modal-footer--end]="entryModalMode() === 'add'"
+        >
+          @if (entryModalMode() === 'edit') {
+            <button
+              type="button"
+              id="deleteEntryBtn"
+              class="btn-danger"
+              (click)="deleteEditingEntry()"
+            >
+              <span class="material-symbols-outlined btn-icon" aria-hidden="true">delete</span>
+              <span>Delete</span>
+            </button>
+          }
+
+          <div class="footer-right-actions">
+            <button
+              type="button"
+              id="cancelAddBtn"
+              class="btn-secondary"
+              (click)="closeEntryModal()"
+            >
+              Cancel
+            </button>
+            <button type="submit" id="saveEntryBtn" class="btn-primary">
+              <span class="material-symbols-outlined btn-icon" aria-hidden="true">check</span>
+              <span>{{ entryModalMode() === 'edit' ? 'Save Changes' : 'Save' }}</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- 3. Entry Saved Success Modal -->
+@if (successModalOpen() && savedSummary(); as summary) {
+  <div
+    id="successModal"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="successModalTitle"
+    class="modal-backdrop"
+    (click)="onBackdropClick($event, closeSuccessModal.bind(this))"
+  >
+    <div class="modal-card modal-card--narrow success-card">
+      <div class="success-icon-circle">
+        <span class="material-symbols-outlined success-icon" aria-hidden="true">check_circle</span>
+      </div>
+
+      <div class="success-copy">
+        <span class="success-eyebrow">Calendar Updated</span>
+        <h2 id="successModalTitle" class="modal-title">Entry Saved Successfully</h2>
+        <p class="modal-subtitle">
+          Your entry has been added to the monthly calendar and synced to your date details.
+        </p>
+      </div>
+
+      <section class="success-summary-box">
+        <div class="entry-card-top">
+          <span class="entry-type-pill" [class]="summary.badgeClass">{{ summary.typeLabel }}</span>
+          <span class="entry-time tabular-nums">{{ summary.formattedDateTime }}</span>
+        </div>
+        <h3 class="entry-title">{{ summary.title }}</h3>
+        <p class="entry-details">{{ summary.details }}</p>
+      </section>
+
+      <div class="modal-footer modal-footer--center">
+        <button
+          type="button"
+          id="addAnotherBtn"
+          class="btn-secondary"
+          (click)="addAnotherFromSuccess()"
+        >
+          Add Another
+        </button>
+        <button
+          type="button"
+          id="closeSuccessModalBtn"
+          class="btn-primary"
+          (click)="closeSuccessModal()"
+        >
+          <span class="material-symbols-outlined btn-icon" aria-hidden="true">calendar_month</span>
+          <span>Back to Calendar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 4. Connect with Google: Auth & Terms Checklist Modal -->
+<app-google-connect-modal
+  [open]="googleModalOpen()"
+  (closed)="closeGoogleModal()"
+  (authenticated)="onGoogleAuthenticated($event)"
+/>

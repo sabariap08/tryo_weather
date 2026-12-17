@@ -1,0 +1,212 @@
+@if (open()) {
+  <div
+    id="dailyDiaryModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dailyDiaryTitle"
+    class="modal-backdrop"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="modal-card diary-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Personal Reflection</span>
+          <h2 id="dailyDiaryTitle" class="modal-title">Daily Diary</h2>
+          <p class="modal-subtitle">
+            @if (cloudSyncNotice(); as syncMsg) {
+              {{ syncMsg }}
+            } @else if (!isAuthenticated()) {
+              Write today's diary by date or review past entries · Sign in with Google to save to your Google Drive
+            } @else {
+              Write today's diary by date or review your past reflections in one place.
+            }
+            @if (driveFolderUrl(); as url) {
+              ·
+              <a [href]="url" target="_blank" rel="noopener noreferrer" class="drive-folder-link">
+                Open in Google Drive ↗
+              </a>
+            } @else if (driveStatus() === 'needs-reauth') {
+              ·
+              <button type="button" class="drive-reconnect-link" (click)="reconnectDrive()">
+                Reconnect Drive
+              </button>
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          id="closeDiaryModalBtn"
+          aria-label="Close Daily Diary"
+          class="modal-close-btn"
+          (click)="closed.emit()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="diary-workspace">
+        <!-- Left: Month Calendar Picker + Past Diaries List -->
+        <div class="diary-sidebar">
+          <div class="diary-mini-calendar">
+            <div class="diary-cal-nav">
+              <button
+                type="button"
+                class="diary-nav-circle"
+                aria-label="Previous month"
+                (click)="prevMonth()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+              </button>
+              <span class="diary-cal-month">{{ monthTitle() }}</span>
+              <button
+                type="button"
+                class="diary-nav-circle"
+                aria-label="Next month"
+                (click)="nextMonth()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <div class="diary-weekdays" aria-hidden="true">
+              <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+
+            <div class="diary-days-grid">
+              @for (cell of calendarCells(); track cell.key) {
+                @if (cell.dateStr === null) {
+                  <span class="diary-day-empty"></span>
+                } @else {
+                  <button
+                    type="button"
+                    class="diary-day-btn"
+                    [class.is-selected]="cell.isSelected"
+                    [class.is-today]="cell.isToday && !cell.isSelected"
+                    [attr.aria-label]="cell.dateStr"
+                    (click)="selectDate(cell.dateStr)"
+                  >
+                    <span class="tabular-nums">{{ cell.dayNum }}</span>
+                    @if (cell.hasEntry) {
+                      <span class="diary-entry-dot" aria-hidden="true"></span>
+                    }
+                  </button>
+                }
+              }
+            </div>
+
+            <div class="diary-cal-actions">
+              <button type="button" class="diary-today-btn" (click)="jumpToToday()">
+                Today ({{ formatShortDate(todayStr()) }})
+              </button>
+            </div>
+          </div>
+
+          <!-- Past Diaries Review in Same Area -->
+          <section class="past-diaries-box" aria-label="Past diary entries">
+            <div class="past-diaries-head">
+              <h3 class="past-diaries-title">Past Diaries ({{ pastDiaries().length }})</h3>
+            </div>
+
+            @if (pastDiaries().length === 0) {
+              <p class="past-diaries-empty">
+                No past diaries yet. Select a date and save your first reflection.
+              </p>
+            } @else {
+              <div class="past-diaries-list">
+                @for (entry of pastDiaries(); track entry.date) {
+                  <div
+                    class="past-diary-item"
+                    [class.is-current]="entry.date === selectedDate()"
+                    (click)="reviewPastEntry(entry)"
+                  >
+                    <div class="past-diary-top">
+                      <span class="past-diary-date tabular-nums">{{ formatShortDate(entry.date) }}</span>
+                      <span class="past-diary-mood">{{ entry.mood }}</span>
+                    </div>
+                    <strong class="past-diary-title">{{ entry.title }}</strong>
+                    <p class="past-diary-snippet">{{ entry.content }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+
+        <!-- Right: Selected Date Composer & Reader -->
+        <form class="diary-editor" (submit)="$event.preventDefault(); saveDiary()">
+          <div class="diary-date-banner">
+            <div>
+              <span class="diary-date-eyebrow">
+                {{ isSelectedToday() ? 'Today' : 'Selected Date' }}
+              </span>
+              <h3 id="diarySelectedDateHeading" class="diary-date-heading">
+                {{ selectedDateLabel() }}
+              </h3>
+            </div>
+            @if (hasExistingForSelected()) {
+              <button
+                type="button"
+                class="diary-delete-btn"
+                (click)="deleteDiary(selectedDate())"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                <span>Delete</span>
+              </button>
+            }
+          </div>
+
+          <div class="diary-mood-row" role="radiogroup" aria-label="Diary mood">
+            @for (mood of moods; track mood) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="draftMood() === mood"
+                class="diary-mood-pill"
+                [class.is-active]="draftMood() === mood"
+                (click)="draftMood.set(mood)"
+              >
+                {{ mood }}
+              </button>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="diaryTitleInput" class="form-label">Headline (optional)</label>
+            <input
+              type="text"
+              id="diaryTitleInput"
+              class="form-input"
+              placeholder="e.g., Quiet Evening Walk"
+              [value]="draftTitle()"
+              (input)="draftTitle.set($any($event.target).value)"
+            />
+          </div>
+
+          <div class="form-field diary-textarea-field">
+            <label for="diaryContentInput" class="form-label">Your Diary Entry</label>
+            <textarea
+              id="diaryContentInput"
+              rows="7"
+              class="form-input diary-textarea"
+              placeholder="Write your thoughts, highlights, or reflections for this day..."
+              [value]="draftContent()"
+              (input)="draftContent.set($any($event.target).value); statusMessage.set(null)"
+            ></textarea>
+          </div>
+
+          @if (statusMessage()) {
+            <p class="diary-status-msg" role="status">{{ statusMessage() }}</p>
+          }
+
+          <div class="modal-footer modal-footer--end">
+            <button type="button" class="btn-secondary" (click)="closed.emit()">Close</button>
+            <button type="submit" id="saveDiaryBtn" class="btn-primary">
+              <span class="material-symbols-outlined btn-icon" aria-hidden="true">save</span>
+              <span>{{ hasExistingForSelected() ? 'Update Diary' : 'Save Diary' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

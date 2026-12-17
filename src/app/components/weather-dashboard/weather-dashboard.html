@@ -1,0 +1,676 @@
+<div class="dashboard-shell" [attr.data-weather]="visualMode()">
+  <!-- Full-Width Realistic Atmospheric Clouds & Precipitation Starting From Top Edge -->
+  <div class="atmospheric-canvas" aria-hidden="true">
+    <svg
+      class="atmospheric-svg"
+      viewBox="0 0 1280 164"
+      fill="none"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      <defs>
+        <radialGradient id="realCloudCrown" cx="45%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+          <stop offset="55%" stop-color="#F0F9FF" stop-opacity="0.92" />
+          <stop offset="85%" stop-color="#BAE6FD" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#93C5FD" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="realCloudBelly" cx="50%" cy="65%" r="60%">
+          <stop offset="0%" stop-color="#DBEAFE" stop-opacity="0.85" />
+          <stop offset="60%" stop-color="#93C5FD" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#60A5FA" stop-opacity="0" />
+        </radialGradient>
+        <filter id="cloudHazeBlur" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="8" />
+        </filter>
+        <filter id="cloudBodyBlur" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur stdDeviation="3.2" />
+        </filter>
+        <filter id="cloudRimBlur" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="1.4" />
+        </filter>
+      </defs>
+
+      <!-- Layer 1: Distant Atmospheric Cloud Haze -->
+      <g class="anim-cloud-slow" filter="url(#cloudHazeBlur)">
+        <ellipse cx="140" cy="60" rx="160" ry="36" fill="url(#realCloudBelly)" />
+        <ellipse cx="440" cy="54" rx="190" ry="40" fill="url(#realCloudBelly)" />
+        <ellipse cx="780" cy="58" rx="200" ry="38" fill="url(#realCloudBelly)" />
+        <ellipse cx="1120" cy="56" rx="180" ry="38" fill="url(#realCloudBelly)" />
+      </g>
+
+      <!-- Layer 2: Mid-Ground Volumetric Cumulus Banks -->
+      <g class="anim-cloud" filter="url(#cloudBodyBlur)">
+        <ellipse cx="90" cy="76" rx="88" ry="28" fill="url(#realCloudBelly)" />
+        <circle cx="52" cy="64" r="34" fill="url(#realCloudCrown)" />
+        <circle cx="92" cy="52" r="44" fill="url(#realCloudCrown)" />
+        <circle cx="134" cy="66" r="32" fill="url(#realCloudCrown)" />
+      </g>
+
+      <g class="anim-cloud-slow" filter="url(#cloudBodyBlur)">
+        <ellipse cx="330" cy="72" rx="96" ry="26" fill="url(#realCloudBelly)" />
+        <circle cx="286" cy="62" r="32" fill="url(#realCloudCrown)" />
+        <circle cx="332" cy="48" r="46" fill="url(#realCloudCrown)" />
+        <circle cx="378" cy="60" r="34" fill="url(#realCloudCrown)" />
+      </g>
+
+      <g class="anim-cloud" filter="url(#cloudBodyBlur)">
+        <ellipse cx="620" cy="76" rx="112" ry="30" fill="url(#realCloudBelly)" />
+        <circle cx="564" cy="64" r="36" fill="url(#realCloudCrown)" />
+        <circle cx="618" cy="48" r="52" fill="url(#realCloudCrown)" />
+        <circle cx="672" cy="62" r="38" fill="url(#realCloudCrown)" />
+      </g>
+
+      <g class="anim-cloud-slow" filter="url(#cloudBodyBlur)">
+        <ellipse cx="890" cy="70" rx="94" ry="26" fill="url(#realCloudBelly)" />
+        <circle cx="848" cy="60" r="32" fill="url(#realCloudCrown)" />
+        <circle cx="892" cy="46" r="44" fill="url(#realCloudCrown)" />
+        <circle cx="936" cy="60" r="32" fill="url(#realCloudCrown)" />
+      </g>
+
+      <g class="anim-cloud" filter="url(#cloudBodyBlur)">
+        <ellipse cx="1160" cy="76" rx="108" ry="28" fill="url(#realCloudBelly)" />
+        <circle cx="1108" cy="64" r="36" fill="url(#realCloudCrown)" />
+        <circle cx="1160" cy="48" r="50" fill="url(#realCloudCrown)" />
+        <circle cx="1214" cy="62" r="36" fill="url(#realCloudCrown)" />
+      </g>
+
+      <!-- Layer 3: Sunlit Top Rim Highlights -->
+      <g class="anim-cloud" filter="url(#cloudRimBlur)">
+        <ellipse cx="92" cy="42" rx="28" ry="14" fill="#FFFFFF" fill-opacity="0.7" />
+        <ellipse cx="332" cy="38" rx="30" ry="14" fill="#FFFFFF" fill-opacity="0.65" />
+        <ellipse cx="618" cy="36" rx="36" ry="16" fill="#FFFFFF" fill-opacity="0.75" />
+        <ellipse cx="892" cy="36" rx="28" ry="14" fill="#FFFFFF" fill-opacity="0.65" />
+        <ellipse cx="1160" cy="38" rx="34" ry="15" fill="#FFFFFF" fill-opacity="0.7" />
+      </g>
+
+      @if (visualMode() === 'rainy' || visualMode() === 'stormy') {
+        <g stroke="#0369A1" stroke-opacity="0.48" stroke-width="1.8" stroke-linecap="round">
+          <line x1="68" y1="96" x2="62" y2="114" class="anim-rain-1" />
+          <line x1="108" y1="96" x2="102" y2="114" class="anim-rain-2" />
+          <line x1="306" y1="92" x2="300" y2="110" class="anim-rain-2" />
+          <line x1="348" y1="92" x2="342" y2="110" class="anim-rain-3" />
+          <line x1="592" y1="98" x2="586" y2="116" class="anim-rain-1" />
+          <line x1="634" y1="98" x2="628" y2="116" class="anim-rain-3" />
+          <line x1="866" y1="90" x2="860" y2="108" class="anim-rain-2" />
+          <line x1="908" y1="90" x2="902" y2="108" class="anim-rain-1" />
+          <line x1="1136" y1="96" x2="1130" y2="114" class="anim-rain-3" />
+          <line x1="1178" y1="96" x2="1172" y2="114" class="anim-rain-1" />
+        </g>
+      }
+
+      @if (visualMode() === 'stormy') {
+        <g fill="#FBBF24" fill-opacity="0.9">
+          <polygon points="336,86 328,104 335,104 331,122 344,100 337,100" class="anim-lightning" />
+          <polygon points="894,82 886,100 893,100 889,118 902,96 895,96" class="anim-lightning" />
+        </g>
+      }
+
+      @if (visualMode() === 'snowy') {
+        <g fill="#0284C7" fill-opacity="0.45">
+          <circle cx="205" cy="70" r="2.4" class="anim-snow-1" />
+          <circle cx="468" cy="66" r="2.4" class="anim-snow-2" />
+          <circle cx="752" cy="72" r="2.4" class="anim-snow-3" />
+          <circle cx="1018" cy="68" r="2.4" class="anim-snow-1" />
+        </g>
+      }
+
+      @if (visualMode() === 'breezy') {
+        <g stroke="#0284C7" stroke-opacity="0.34" stroke-width="1.8" stroke-linecap="round" fill="none">
+          <path d="M180 104H250C258 104 262 98 258 92" class="anim-wind-1" />
+          <path d="M700 106H780C788 106 792 100 788 94" class="anim-wind-2" />
+          <path d="M980 100H1050C1058 100 1062 94 1058 88" class="anim-wind-1" />
+        </g>
+      }
+    </svg>
+  </div>
+
+  <!-- Floating Controls Directly Visible Over Sky Background -->
+  <header class="top-context-bar">
+    <div class="context-left-wrap">
+      <div class="context-left">
+        <button
+          type="button"
+          id="locationPillBtn"
+          class="location-pill location-pill--interactive"
+          [attr.aria-expanded]="locationPanelOpen()"
+          (click)="toggleLocationPanel()"
+        >
+          <span class="material-symbols-outlined pill-icon" aria-hidden="true">location_on</span>
+          <span id="locationPillText">{{ locationLabel() }}</span>
+          <span class="material-symbols-outlined pill-chevron" aria-hidden="true">expand_more</span>
+        </button>
+        <span class="utc-timestamp tabular-nums">{{ utcTimeLabel() }}</span>
+      </div>
+
+      @if (locationPanelOpen()) {
+        <div class="location-popover" role="region" aria-label="Change or detect location">
+          <form class="location-search-form" (submit)="$event.preventDefault(); searchLocation()">
+            <input
+              type="search"
+              id="locationSearchInput"
+              class="location-search-input"
+              placeholder="Search city or country..."
+              aria-label="Search city or country"
+              [value]="locationSearchQuery()"
+              (input)="locationSearchQuery.set($any($event.target).value); locationNotice.set(null)"
+            />
+            <button type="submit" class="location-action-btn" [disabled]="weatherLoading()">
+              Search
+            </button>
+          </form>
+
+          <button
+            type="button"
+            id="detectGpsBtn"
+            class="gps-detect-btn"
+            [disabled]="detectingGps() || weatherLoading()"
+            (click)="detectCurrentLocationGps()"
+          >
+            <span class="material-symbols-outlined gps-icon" aria-hidden="true">my_location</span>
+            <span>{{ detectingGps() ? 'Detecting GPS...' : 'Detect Current Location (GPS)' }}</span>
+          </button>
+
+          @if (locationNotice()) {
+            <p class="location-notice" role="status">{{ locationNotice() }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="context-right">
+      <button
+        type="button"
+        id="dashboardGoogleAuthBtn"
+        class="control-pill"
+        [class.is-active]="isAuthenticated()"
+        (click)="onGoogleAuthClick()"
+      >
+        <span class="material-symbols-outlined pill-icon" aria-hidden="true">
+          {{ isAuthenticated() ? 'verified_user' : 'account_circle' }}
+        </span>
+        <span id="dashboardGoogleAuthLabel">
+          {{ isAuthenticated() ? googleDisplayName() : 'Connect with Google' }}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        id="unitToggleBtn"
+        class="control-pill control-pill--mono tabular-nums"
+        (click)="toggleUnits()"
+      >
+        <span>{{ unitLabel() }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Primary Hero Split -->
+  <main class="hero-main">
+    <div class="hero-grid">
+      <!-- Left Column: Atmospheric Status Badge, Greeting & Live Summary -->
+      <section class="hero-left" aria-label="Atmospheric greeting">
+        <div class="mood-badge">
+          <span class="mood-dot" aria-hidden="true"></span>
+          <span id="weatherMoodBadge">{{ moodBadgeText() }}</span>
+        </div>
+
+        <div class="greeting-block">
+          @if (googleDisplayName(); as authName) {
+            <p class="greeting-kicker">Greetings,</p>
+            <h1 class="greeting-name">{{ authName }}</h1>
+          } @else {
+            <h1 class="greeting-name">Greetings!</h1>
+          }
+        </div>
+
+        <p id="weatherSummaryText" class="weather-summary">
+          {{ weatherSummaryText() }}
+        </p>
+
+        @if (weatherError() && !liveWeather()) {
+          <div>
+            <button type="button" class="know-more-btn" (click)="retryWeather()">
+              <span>Retry Live Weather</span>
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- Right Column: Single Realistic Animated Weather Stage + Calendar & Daily Diary Cards -->
+      <section class="hero-right" aria-label="Current weather, calendar, and diary">
+        <div class="weather-stage-card">
+          <!-- Ambient Particle Layers Rendered Conditionally -->
+          @if (ambientLayer() === 'rain') {
+            <svg
+              id="ambient-rain-layer"
+              class="ambient-layer"
+              viewBox="0 0 400 240"
+              fill="none"
+              aria-hidden="true"
+            >
+              <line x1="80" y1="0" x2="68" y2="32" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="anim-ambient-rain-1" />
+              <line x1="180" y1="0" x2="168" y2="36" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="anim-ambient-rain-2" />
+              <line x1="290" y1="0" x2="278" y2="28" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="anim-ambient-rain-3" />
+              <line x1="350" y1="0" x2="338" y2="34" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="anim-ambient-rain-1" />
+            </svg>
+          }
+
+          @if (ambientLayer() === 'snow') {
+            <svg
+              id="ambient-snow-layer"
+              class="ambient-layer"
+              viewBox="0 0 400 240"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="70" cy="20" r="3" fill="#0369A1" fill-opacity="0.35" class="anim-ambient-snow-1" />
+              <circle cx="190" cy="10" r="4" fill="#0369A1" fill-opacity="0.28" class="anim-ambient-snow-2" />
+              <circle cx="310" cy="25" r="3" fill="#0369A1" fill-opacity="0.35" class="anim-ambient-snow-1" />
+            </svg>
+          }
+
+          <!-- Strictly ONE Realistic Dimensional Weather SVG per Live Condition -->
+          <div class="weather-icon-orb" [attr.data-mode]="visualMode()" aria-hidden="true">
+            @switch (visualMode()) {
+              @case ('sunny') {
+                <svg id="anim-sunny" class="weather-svg" viewBox="0 0 120 120" fill="none">
+                  <defs>
+                    <radialGradient id="sunCoronaGrad" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#FDE047" stop-opacity="0.85" />
+                      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.3" />
+                      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="sunSphereGrad" cx="38%" cy="32%" r="65%">
+                      <stop offset="0%" stop-color="#FEF08A" />
+                      <stop offset="48%" stop-color="#FBBF24" />
+                      <stop offset="100%" stop-color="#D97706" />
+                    </radialGradient>
+                    <linearGradient id="sunnyWispGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+                      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.85" />
+                    </linearGradient>
+                    <filter id="sunSoftGlow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feGaussianBlur stdDeviation="3" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <circle cx="60" cy="56" r="46" fill="url(#sunCoronaGrad)" class="anim-sun-pulse" />
+                  <g class="anim-sun-spin" stroke="#F59E0B" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round">
+                    <line x1="60" y1="8" x2="60" y2="18" />
+                    <line x1="60" y1="94" x2="60" y2="104" />
+                    <line x1="12" y1="56" x2="22" y2="56" />
+                    <line x1="98" y1="56" x2="108" y2="56" />
+                    <line x1="26" y1="22" x2="33" y2="29" />
+                    <line x1="87" y1="83" x2="94" y2="90" />
+                    <line x1="94" y1="22" x2="87" y2="29" />
+                    <line x1="33" y1="83" x2="26" y2="90" />
+                  </g>
+                  <circle cx="60" cy="56" r="24" fill="url(#sunSphereGrad)" filter="url(#sunSoftGlow)" class="anim-sun-pulse" />
+                  <g class="anim-cloud-slow" opacity="0.92">
+                    <path
+                      d="M46 92H88C93.5228 92 98 87.5228 98 82C98 76.8266 94.065 72.5735 89.0209 72.054C87.2134 65.1157 80.9038 60 73.4 60C64.4827 60 57.2067 67.0017 56.7393 75.8021C51.3516 76.7745 47.2 81.4666 47.2 87.1C47.2 89.8062 46.6 92 46 92Z"
+                      fill="url(#sunnyWispGrad)"
+                    />
+                  </g>
+                </svg>
+              }
+
+              @case ('rainy') {
+                <svg id="anim-rainy" class="weather-svg" viewBox="0 0 120 120" fill="none">
+                  <defs>
+                    <linearGradient id="rainCloudGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stop-color="#FFFFFF" />
+                      <stop offset="55%" stop-color="#E0F2FE" />
+                      <stop offset="100%" stop-color="#7DD3FC" />
+                    </linearGradient>
+                    <linearGradient id="rainDropGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#38BDF8" />
+                      <stop offset="100%" stop-color="#0284C7" />
+                    </linearGradient>
+                    <filter id="cloudDepthShadow" x="-15%" y="-15%" width="130%" height="140%">
+                      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0369A1" flood-opacity="0.18" />
+                    </filter>
+                  </defs>
+                  <g class="anim-cloud" filter="url(#cloudDepthShadow)">
+                    <path
+                      d="M32 68H88C96.8366 68 104 60.8366 104 52C104 43.719 97.7111 36.9044 89.6442 36.0853C86.7848 25.0956 76.7988 17 64.9 17C51.2036 17 40.0256 27.7915 39.3275 41.3211C31.119 42.8384 24.9 50.0369 24.9 58.7C24.9 63.8362 28.0788 68 32 68Z"
+                      fill="url(#rainCloudGrad)"
+                    />
+                  </g>
+                  <g fill="url(#rainDropGrad)">
+                    <path d="M43 76C43 76 38 84 38 87.5C38 90.2614 40.2386 92.5 43 92.5C45.7614 92.5 48 90.2614 48 87.5C48 84 43 76 43 76Z" class="anim-rain-1" />
+                    <path d="M62 74C62 74 57 82 57 85.5C57 88.2614 59.2386 90.5 62 90.5C64.7614 90.5 67 88.2614 67 85.5C67 82 62 74 62 74Z" class="anim-rain-2" />
+                    <path d="M81 77C81 77 76 85 76 88.5C76 91.2614 78.2386 93.5 81 93.5C83.7614 93.5 86 91.2614 86 88.5C86 85 81 77 81 77Z" class="anim-rain-3" />
+                  </g>
+                </svg>
+              }
+
+              @case ('stormy') {
+                <svg id="anim-stormy" class="weather-svg" viewBox="0 0 120 120" fill="none">
+                  <defs>
+                    <linearGradient id="stormCloudGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stop-color="#CBD5E1" />
+                      <stop offset="50%" stop-color="#64748B" />
+                      <stop offset="100%" stop-color="#334155" />
+                    </linearGradient>
+                    <linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#FEF08A" />
+                      <stop offset="100%" stop-color="#F59E0B" />
+                    </linearGradient>
+                    <filter id="boltGlow" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="2.5" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <g class="anim-cloud">
+                    <path
+                      d="M31 64H89C97.8366 64 105 56.8366 105 48C105 39.719 98.7111 32.9044 90.6442 32.0853C87.7848 21.0956 77.7988 13 65.9 13C52.2036 13 41.0256 23.7915 40.3275 37.3211C32.119 38.8384 25.9 46.0369 25.9 54.7C25.9 59.8362 28.0788 64 31 64Z"
+                      fill="url(#stormCloudGrad)"
+                    />
+                  </g>
+                  <polygon
+                    points="63,58 49,81 59,81 52,106 76,75 64,75"
+                    fill="url(#boltGrad)"
+                    filter="url(#boltGlow)"
+                    class="anim-lightning"
+                  />
+                  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.85">
+                    <line x1="38" y1="70" x2="33" y2="83" class="anim-rain-1" />
+                    <line x1="85" y1="70" x2="80" y2="83" class="anim-rain-3" />
+                  </g>
+                </svg>
+              }
+
+              @case ('snowy') {
+                <svg id="anim-snowy" class="weather-svg" viewBox="0 0 120 120" fill="none">
+                  <defs>
+                    <linearGradient id="snowCloudGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stop-color="#FFFFFF" />
+                      <stop offset="65%" stop-color="#DBEAFE" />
+                      <stop offset="100%" stop-color="#93C5FD" />
+                    </linearGradient>
+                  </defs>
+                  <g class="anim-cloud-slow">
+                    <path
+                      d="M32 66H88C96.8366 66 104 58.8366 104 50C104 41.719 97.7111 34.9044 89.6442 34.0853C86.7848 23.0956 76.7988 15 64.9 15C51.2036 15 40.0256 25.7915 39.3275 39.3211C31.119 40.8384 24.9 48.0369 24.9 56.7C24.9 61.8362 28.0788 66 32 66Z"
+                      fill="url(#snowCloudGrad)"
+                    />
+                  </g>
+                  <g stroke="#0369A1" stroke-width="2" stroke-linecap="round">
+                    <g class="anim-snow-1">
+                      <line x1="42" y1="74" x2="42" y2="86" />
+                      <line x1="36.8" y1="77" x2="47.2" y2="83" />
+                      <line x1="47.2" y1="77" x2="36.8" y2="83" />
+                    </g>
+                    <g class="anim-snow-2">
+                      <line x1="62" y1="78" x2="62" y2="90" />
+                      <line x1="56.8" y1="81" x2="67.2" y2="87" />
+                      <line x1="67.2" y1="81" x2="56.8" y2="87" />
+                    </g>
+                    <g class="anim-snow-3">
+                      <line x1="82" y1="74" x2="82" y2="86" />
+                      <line x1="76.8" y1="77" x2="87.2" y2="83" />
+                      <line x1="87.2" y1="77" x2="76.8" y2="83" />
+                    </g>
+                  </g>
+                </svg>
+              }
+
+              @case ('breezy') {
+                <svg id="anim-breezy" class="weather-svg" viewBox="0 0 120 120" fill="none">
+                  <defs>
+                    <linearGradient id="breezeCloudGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stop-color="#FFFFFF" />
+                      <stop offset="65%" stop-color="#E0F2FE" />
+                      <stop offset="100%" stop-color="#BAE6FD" />
+                    </linearGradient>
+                    <linearGradient id="windCurrentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.3" />
+                      <stop offset="60%" stop-color="#0369A1" />
+                      <stop offset="100%" stop-color="#0EA5E9" />
+                    </linearGradient>
+                  </defs>
+                  <g class="anim-cloud-slow">
+                    <path
+                      d="M36 58H88C95.732 58 102 51.732 102 44C102 36.7376 96.4694 30.7662 89.381 30.0478C86.8878 20.6733 78.3422 13.8 68.17 13.8C56.178 13.8 46.3736 23.1665 45.5877 34.9628C38.3627 36.284 32.8 42.6075 32.8 50.1C32.8 54.4631 34.8 58 36 58Z"
+                      fill="url(#breezeCloudGrad)"
+                    />
+                  </g>
+                  <g stroke="url(#windCurrentGrad)" stroke-width="3.6" stroke-linecap="round" fill="none">
+                    <path d="M22 72H78C84.0751 72 89 67.0751 89 61C89 54.9249 84.0751 50 78 50" class="anim-wind-1" />
+                    <path d="M28 86H70C74.9706 86 79 90.0294 79 95C79 99.9706 74.9706 104 70 104" class="anim-wind-2" />
+                  </g>
+                </svg>
+              }
+            }
+          </div>
+
+          <!-- Weather Title + Big Temp + Feels/H/L + Know more > -->
+          <div class="stage-meta">
+            <span class="stage-eyebrow">Weather</span>
+            <h2 id="weatherTempBig" class="stage-temp tabular-nums">{{ formattedTemp() }}</h2>
+            <p id="weatherConditionLabel" class="stage-condition">
+              {{ liveWeather()?.conditionText ?? (weatherLoading() ? 'Loading live weather...' : 'Unavailable') }}
+            </p>
+            @if (liveWeather()) {
+              <p class="stage-submetrics tabular-nums">
+                Feels {{ formattedFeelsLike() }} · H {{ formattedHigh() }} · L {{ formattedLow() }}
+              </p>
+            }
+            <button
+              #knowMoreBtn
+              type="button"
+              id="knowMoreBtn"
+              class="know-more-btn"
+              [disabled]="!liveWeather()"
+              (click)="openDrawer()"
+            >
+              <span>Know more</span>
+              <span class="material-symbols-outlined btn-icon" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Go to Calendar + Daily Diary Action Cards -->
+        <div class="cta-cards-row">
+          <button
+            type="button"
+            id="goToCalendarBtn"
+            class="calendar-cta-card"
+            (click)="goToCalendar()"
+          >
+            <div class="calendar-cta-left">
+              <div class="calendar-logo-box" aria-hidden="true">
+                <svg class="calendar-logo-svg" viewBox="0 0 32 32" fill="none">
+                  <rect x="4" y="6" width="24" height="22" rx="4" stroke="currentColor" stroke-width="2.2" />
+                  <path d="M4 12H28" stroke="currentColor" stroke-width="2.2" />
+                  <path d="M10 3V7M22 3V7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                  <rect x="9.5" y="16" width="5" height="5" rx="1.5" fill="currentColor" class="anim-sun-pulse" />
+                  <circle cx="20.5" cy="18.5" r="1.5" fill="currentColor" fill-opacity="0.45" />
+                  <circle cx="12" cy="24" r="1.5" fill="currentColor" fill-opacity="0.45" />
+                  <circle cx="20.5" cy="24" r="1.5" fill="currentColor" fill-opacity="0.45" />
+                </svg>
+              </div>
+              <div class="calendar-cta-copy">
+                <span class="calendar-cta-title">Go to Calendar</span>
+                <span class="calendar-cta-subtitle">Holidays &amp; scheduled events</span>
+              </div>
+            </div>
+
+            <span class="calendar-arrow-circle" aria-hidden="true">
+              <span class="material-symbols-outlined arrow-icon">arrow_forward</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="openDailyDiaryBtn"
+            class="calendar-cta-card diary-cta-card"
+            (click)="diaryModalOpen.set(true)"
+          >
+            <div class="calendar-cta-left">
+              <div class="calendar-logo-box diary-logo-box" aria-hidden="true">
+                <span class="material-symbols-outlined">menu_book</span>
+              </div>
+              <div class="calendar-cta-copy">
+                <span class="calendar-cta-title">Daily Diary</span>
+                <span class="calendar-cta-subtitle">Write today &amp; review past entries</span>
+              </div>
+            </div>
+
+            <span class="calendar-arrow-circle diary-arrow-circle" aria-hidden="true">
+              <span class="material-symbols-outlined arrow-icon">edit_note</span>
+            </span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- End-to-End Full-Width Divider & Editorial Quote Banner -->
+  <section class="quote-banner" aria-label="Daily quote">
+    <div class="quote-banner-inner">
+      <blockquote class="quote-blockquote">
+        <p id="weatherQuoteText" class="quote-text">{{ quoteDisplay().text }}</p>
+      </blockquote>
+      <div class="quote-attribution">
+        <span class="quote-dot" aria-hidden="true"></span>
+        <span id="weatherQuoteAuthor" class="quote-author">{{ quoteDisplay().author }}</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Progressive Disclosure Telemetry Drawer / Modal -->
+@if (drawerOpen() && liveWeather()) {
+  <div
+    id="forecastDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerTitle"
+    class="telemetry-backdrop"
+    (click)="onDrawerBackdropClick($event)"
+  >
+    <div class="telemetry-modal">
+      <div class="telemetry-header">
+        <div>
+          <h2 id="drawerTitle" class="telemetry-title">Atmospheric Telemetry</h2>
+          <p class="telemetry-subtitle">
+            Hourly outlook and surface metrics for {{ locationLabel() }}
+          </p>
+        </div>
+
+        <button
+          #closeDrawerBtn
+          type="button"
+          id="closeDrawerBtn"
+          aria-label="Close forecast drawer"
+          class="telemetry-close-btn"
+          (click)="closeDrawer()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="metrics-grid">
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Wind</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">air</span>
+          </header>
+          <p id="metricWind" class="metric-value tabular-nums">{{ formattedWind() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Humidity</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">water_drop</span>
+          </header>
+          <p id="metricHumidity" class="metric-value tabular-nums">{{ formattedHumidity() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">UV Index</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">wb_sunny</span>
+          </header>
+          <p id="metricUv" class="metric-value tabular-nums">{{ formattedUv() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Pressure</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">speed</span>
+          </header>
+          <p id="metricPressure" class="metric-value tabular-nums">{{ formattedPressure() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Feels Like</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">thermostat</span>
+          </header>
+          <p class="metric-value tabular-nums">{{ formattedFeelsLike() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Visibility</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">visibility</span>
+          </header>
+          <p class="metric-value tabular-nums">{{ formattedVisibility() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">Precipitation</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">rainy</span>
+          </header>
+          <p class="metric-value tabular-nums">{{ formattedPrecip() }}</p>
+        </article>
+
+        <article class="metric-card">
+          <header class="metric-header">
+            <h3 class="metric-label">High / Low</h3>
+            <span class="material-symbols-outlined metric-icon" aria-hidden="true">device_thermostat</span>
+          </header>
+          <p class="metric-value tabular-nums">{{ formattedHigh() }} / {{ formattedLow() }}</p>
+        </article>
+      </div>
+
+      @if (hourlySlots().length > 0) {
+        <div class="hourly-section">
+          <h3 class="hourly-title">Next 12 Hours</h3>
+          <div id="hourlyGrid" class="hourly-grid">
+            @for (slot of hourlySlots(); track slot.time) {
+              <div class="hourly-card">
+                <div>
+                  <h4 class="hourly-time tabular-nums">{{ slot.time }}</h4>
+                  <p class="hourly-cond">{{ slot.cond }}</p>
+                </div>
+                <p class="hourly-temp tabular-nums">{{ slot.formattedTemp }}</p>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<app-google-connect-modal
+  [open]="googleModalOpen()"
+  (closed)="googleModalOpen.set(false)"
+  (authenticated)="onGoogleAuthenticated($event)"
+/>
+
+<app-daily-diary-modal
+  [open]="diaryModalOpen()"
+  (closed)="diaryModalOpen.set(false)"
+/>
